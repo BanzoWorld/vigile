@@ -2,8 +2,8 @@
 name: application
 on:
   push:
-    branches: [main]
     paths: ['desktop/**', 'src/**', 'web/**', 'scripts/build.mjs', 'package.json', '.github/workflows/application.yml']
+    branches: ['**']
     tags: ['v*']
 permissions:
   contents: read
@@ -39,30 +39,46 @@ jobs:
       - run: npx -y @tauri-apps/cli@2.13.1 build --bundles ${{ matrix.bundles }}
         working-directory: desktop
       - if: runner.os == 'Windows'
-        name: Installer puis essayer
         run: |
           mkdir -p sortie
           cp desktop/target/release/bundle/nsis/*-setup.exe sortie/Vigile-installation.exe
           cp desktop/target/release/vigile.exe sortie/Vigile-portable.exe
-          powershell -Command "Start-Process -Wait sortie/Vigile-installation.exe -ArgumentList '/S'"
-          npm install --no-save --no-package-lock playwright-core@1.56.1
-          node desktop/essai.mjs "$LOCALAPPDATA/Vigile/vigile.exe"
       - if: runner.os == 'Linux'
         run: mkdir -p sortie && cp desktop/target/release/bundle/deb/*.deb sortie/Vigile-linux.deb
       - uses: actions/upload-artifact@v4
         with:
           name: application-${{ runner.os }}
           path: sortie
-      - if: always() && runner.os == 'Windows'
+
+  essayer:
+    needs: construire
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: application-Windows
+          path: sortie
+      - name: Installer
+        run: |
+          powershell -Command "Start-Process -Wait sortie/Vigile-installation.exe -ArgumentList '/S'"
+          ls -la "$LOCALAPPDATA/Vigile"
+      - shell: pwsh
+        run: ./desktop/essai.ps1 "$env:LOCALAPPDATA/Vigile/vigile.exe"
+      - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: essai-windows
-          path: essai-windows.png
+          path: essai-*.png
           if-no-files-found: ignore
 
   publier:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: construire
+    needs: [construire, essayer]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/BanzoWorld/vigile/actions/workflows/tests.yml"><img src="https://github.com/BanzoWorld/vigile/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
   <img src="https://img.shields.io/badge/node-20.12%2B-blue" alt="Node 20.12 ou plus">
-  <img src="https://img.shields.io/badge/d%C3%A9pendances-0-brightgreen" alt="aucune dépendance">
+  <img src="https://img.shields.io/badge/moteur-0%20d%C3%A9pendance-brightgreen" alt="moteur sans dépendance">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-green" alt="licence MIT"></a>
 </p>
 
@@ -34,9 +34,15 @@ Donne un lien GitHub, Hugging Face, npm ou PyPI, ou un ZIP. Vigile lit le code e
 
 ## Utiliser
 
-**Page web** : télécharge `vigile.html` dans les [versions](https://github.com/BanzoWorld/vigile/releases) et ouvre-la dans ton navigateur.
+**Windows** : télécharge [Vigile-installation.exe](https://github.com/BanzoWorld/vigile/releases/latest/download/Vigile-installation.exe), ou la [version portable](https://github.com/BanzoWorld/vigile/releases/latest/download/Vigile-portable.exe) qui se lance sans installation.
 
-**Extension Chrome, Edge, Brave** : décompresse `vigile-extension.zip`, va sur `chrome://extensions`, active le mode développeur, puis « Charger l’extension non empaquetée ».
+> L’application n’est pas signée, car un certificat est payant. Windows peut donc afficher « Windows a protégé votre ordinateur ». Pour vérifier que ton fichier vient bien de ce code : `gh attestation verify Vigile-installation.exe -R BanzoWorld/vigile`.
+
+**Linux** (Debian, Ubuntu) : [Vigile-linux.deb](https://github.com/BanzoWorld/vigile/releases/latest/download/Vigile-linux.deb).
+
+**Mac, ou sans rien installer** : ouvre [vigile.html](https://github.com/BanzoWorld/vigile/releases/latest/download/vigile.html) dans ton navigateur.
+
+**Extension Chrome, Edge, Brave** : décompresse [vigile-extension.zip](https://github.com/BanzoWorld/vigile/releases/latest/download/vigile-extension.zip), va sur `chrome://extensions`, active le mode développeur, puis « Charger l’extension non empaquetée ».
 
 **Terminal**, avec Node 20.12 ou plus :
 
@@ -76,7 +82,7 @@ Parmi les 10 projets sains signalés, 7 sont des outils de piratage, d’activat
 - **Aucune alerte ne veut pas dire sûr.** Environ un paquet malveillant sur cinq est passé.
 - Ce qu’un projet télécharge plus tard n’est pas visible.
 - L’intérieur d’un programme compilé n’est pas lisible : Vigile donne son empreinte à vérifier sur VirusTotal.
-- Depuis la page web, GitHub limite à une dizaine d’analyses par heure. Au-delà, utilise le ZIP.
+- Depuis la page web, GitHub limite à une dizaine d’analyses par heure. L’application n’a pas cette limite.
 
 ## Contribuer
 
@@ -85,6 +91,7 @@ Le plus utile : un projet sain signalé à tort, ou un projet piégé qui passe.
 ```bash
 npm test         # tests
 npm run build    # recrée dist/
+cd desktop && npx @tauri-apps/cli build    # application de bureau, avec Rust
 ```
 
 Les indices sont dans `src/engine/signals.js`, les combinaisons dans `src/engine/verdicts.js`.
