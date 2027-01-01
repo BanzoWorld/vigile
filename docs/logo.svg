@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="Vigile">
+<rect width="640" height="400" rx="24" fill="#0d1117"/>
+<g transform="translate(142.1 -28) scale(.1842)">
+<g fill="#75828F"><path d="M949 342h34v253h-34zM746 467h151v34H766zM1186 467h-151v34h131zM401 748l34 53v124h-34zM1531 748l-34 53v124h34zM278 982h248v34H278zM1406 982h248v34h-248z"/><path d="M401 1078h34v305a70 70 0 0 0 70 70h300l20 35H505a104 104 0 0 1-104-104zM1531 1078h-34v305a70 70 0 0 1-70 70h-300l-20 35h320a104 104 0 0 0 104-104z"/></g>
+<path fill="#F8FAFC" d="M277 399h350l339 588 339-588h350l-326 568h-113l272-473h-127L966 1181 571 494H445l271 473H603zM637 1025h112l217 375 217-375h112L966 1596z"/>
+</g>
+<text x="326" y="336" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="42" font-weight="600" letter-spacing="12">VIGILE</text>
+<text x="323" y="366" text-anchor="middle" fill="#93a4b3" font-family="Consolas, Menlo, monospace" font-size="15" letter-spacing="5">LIRE AVANT D’INSTALLER</text>
+</svg>

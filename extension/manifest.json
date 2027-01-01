@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "Vigile",
+  "version": "1.0.0",
+  "description": "Scanne un projet GitHub, Hugging Face, npm ou PyPI avant que tu l’installes, et t’explique en français ce qui est dangereux.",
+  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
+  "action": {
+    "default_title": "Scanner cette page",
+    "default_icon": { "16": "icon16.png", "32": "icon32.png" }
+  },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["activeTab"],
+  "host_permissions": [
+    "https://api.github.com/*",
+    "https://codeload.github.com/*",
+    "https://huggingface.co/*",
+    "https://*.hf.co/*",
+    "https://registry.npmjs.org/*",
+    "https://pypi.org/*",
+    "https://files.pythonhosted.org/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://github.com/*",
+        "https://huggingface.co/*",
+        "https://www.npmjs.com/package/*",
+        "https://pypi.org/project/*"
+      ],
+      "js": ["content.js"]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["app.html"],
+      "matches": [
+        "https://github.com/*",
+        "https://huggingface.co/*",
+        "https://www.npmjs.com/*",
+        "https://pypi.org/*"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "vigile",
+  "version": "1.0.0",
+  "description": "Lit un projet GitHub, Hugging Face, npm ou PyPI et signale ce qui est dangereux, sans rien exécuter.",
+  "license": "MIT",
+  "author": "BanzoWorld",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BanzoWorld/vigile.git"
+  },
+  "type": "module",
+  "bin": {
+    "vigile": "bin/vigile.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/engine.test.mjs"
+  },
+  "private": true
+}

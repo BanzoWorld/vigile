@@ -1,0 +1,8 @@
+Vigile inclut des éléments tiers :
+
+- src/data/threats.bin : empreintes de noms tirées de la base OpenSSF Malicious Packages
+  (https://github.com/ossf/malicious-packages), licence Apache 2.0.
+- web/examples.json : rapports et courts extraits de paquets publics, dont trois malveillants
+  issus du jeu de données de Datadog
+  (https://github.com/DataDog/malicious-software-packages-dataset), licence Apache 2.0.
+- web/fonts.css : polices Inter et JetBrains Mono, licence SIL Open Font License 1.1.
