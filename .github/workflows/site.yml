@@ -27,3 +27,16 @@ jobs:
           path: dist/site
       - id: pages
         uses: actions/deploy-pages@v4
+      # Ouvre le site publié dans Chrome et y analyse un vrai paquet.
+      - name: Essayer le site en ligne
+        env:
+          SITE: ${{ steps.pages.outputs.page_url }}
+        run: |
+          for f in manifest.webmanifest sw.js icon-512.png social.png; do curl -fsS -o /dev/null -w "%{http_code} $f\n" "$SITE$f"; done
+          for essai in 1 2 3; do
+            google-chrome --headless=new --lang=en-US --window-size=1280,800 --virtual-time-budget=40000 --dump-dom "$SITE#scan=npm:chalk" > page.html 2> /dev/null || true
+            grep -oE 'Nothing suspicious found|No known dangerous behavior in [0-9,]+ files|Scan failed' page.html | sort -u | tee resultat.txt
+            if grep -q 'No known dangerous' resultat.txt; then exit 0; fi
+            sleep 10
+          done
+          exit 1
