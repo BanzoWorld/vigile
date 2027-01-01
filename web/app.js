@@ -11,6 +11,8 @@ import { parseTarget } from '../src/sources/target.js';
   const show = (s) =>
     esc(
       String(s ?? '')
+        .replace(/« /g, '«\u00a0')
+        .replace(/ »/g, '\u00a0»')
         .replace(
           /(?:[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]|[\ufe00-\ufe0f]|\udb40[\udc00-\uddef])+/g,
           (m) => `[${m.length} car. invisibles]`,
@@ -50,6 +52,23 @@ import { parseTarget } from '../src/sources/target.js';
       }
     },
   };
+  // Application de bureau : les téléchargements et les liens passent par le noyau (desktop/src/main.rs).
+  const kernel = mode === 'desktop' ? window.__TAURI__.core.invoke : null;
+  async function relay(d, to) {
+    try {
+      const buf = await kernel('net_get', { url: d.url, range: d.range });
+      to.postMessage({ type: 'net', id: d.id, buf }, [buf]);
+    } catch (e) {
+      to.postMessage({ type: 'net', id: d.id, error: String(e) });
+    }
+  }
+  if (kernel)
+    addEventListener('click', (e) => {
+      const a = e.target.closest?.('a[href^="http"]');
+      if (!a) return;
+      e.preventDefault();
+      kernel('open_page', { url: a.href }).catch((x) => say('err', `lien non ouvert : ${x}`));
+    });
   const EX = JSON.parse($('examples')?.textContent || '[]');
   let worker = null,
     job = 0,
@@ -187,6 +206,7 @@ import { parseTarget } from '../src/sources/target.js';
     worker.onmessage = ({ data: d }) => {
       if (id !== job) return;
       const bar = $('prog').firstChild;
+      if (d.type === 'net') return relay(d, worker);
       if (d.type === 'log') addLog(d.rows);
       else if (d.type === 'file') gotFile(d);
       else if (d.type === 'step') status(d.text);
@@ -216,7 +236,8 @@ import { parseTarget } from '../src/sources/target.js';
       {
         type: 'scan',
         ...msg,
-        direct: mode === 'extension',
+        direct: mode === 'extension' || !!kernel,
+        kernel: !!kernel,
         threats: th ? { b64: th, date: $('threats').dataset.date } : null,
       },
       msg.buffer ? [msg.buffer] : [],
@@ -346,10 +367,22 @@ import { parseTarget } from '../src/sources/target.js';
       }, 1500);
     };
     if ($('a-save'))
-      $('a-save').onclick = () => {
+      $('a-save').onclick = async () => {
+        const name = `vigile-${r.target.name.replace(/[^\w.-]+/g, '_')}`;
+        if (kernel) {
+          try {
+            say(
+              'info',
+              `rapport enregistré : ${await kernel('save_report', { name, text: JSON.stringify(r, null, 2) })}`,
+            );
+          } catch (e) {
+            say('err', `rapport non enregistré : ${e}`);
+          }
+          return;
+        }
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' }));
-        a.download = `vigile-${r.target.name.replace(/[^\w.-]+/g, '_')}.json`;
+        a.download = `${name}.json`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       };

@@ -90,10 +90,37 @@ async function view({ path, line, from, marks = {}, req }) {
   post('file', { req, path, total: L.length, size: t.length, rows });
 }
 
+// Application de bureau : c'est le noyau qui télécharge, la page n'a aucun accès à internet.
+const waiting = new Map();
+let netId = 0;
+function useKernel() {
+  self.fetch = (url, o = {}) =>
+    new Promise((resolve, reject) => {
+      waiting.set(++netId, { resolve, reject });
+      post('net', { id: netId, url: String(url), range: o.headers?.Range || null });
+    });
+}
+function netReply({ id, buf, error }) {
+  const w = waiting.get(id);
+  waiting.delete(id);
+  if (!w) return;
+  if (error) return w.reject(new Error(error));
+  const size = new DataView(buf).getUint32(0, true);
+  const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, size)));
+  const headers = new Headers();
+  for (const [k, v] of Object.entries(meta.headers)) if (v) headers.set(k, v);
+  const body = [204, 304].includes(meta.status) ? null : new Uint8Array(buf, 4 + size);
+  const r = new Response(body, { status: meta.status, headers });
+  Object.defineProperty(r, 'url', { value: meta.url });
+  w.resolve(r);
+}
+
 self.onmessage = async ({ data: m }) => {
+  if (m.type === 'net') return netReply(m);
   if (m.type === 'open') return view(m);
   let t = 0;
   const start = Date.now();
+  if (m.kernel) useKernel();
   try {
     if (m.threats) loadThreats(unb64(m.threats.b64.trim()), m.threats.date);
     else if (!self.location.protocol.startsWith('blob')) {

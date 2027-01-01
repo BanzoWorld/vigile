@@ -53,6 +53,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   mkdirSync(resolve(root, 'dist'), { recursive: true });
   writeFileSync(resolve(root, 'dist/vigile.html'), page('web'));
   writeFileSync(resolve(root, 'dist/vigile-artifact.html'), page('artifact'));
+  mkdirSync(resolve(root, 'dist/desktop'), { recursive: true });
+  writeFileSync(resolve(root, 'dist/desktop/index.html'), page('desktop'));
   const x = resolve(root, 'dist/extension');
   rmSync(x, { recursive: true, force: true });
   cpSync(resolve(root, 'extension'), x, { recursive: true });

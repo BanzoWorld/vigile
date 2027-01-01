@@ -2,3 +2,4 @@ dist/
 web/fonts.css
 web/examples.json
 *.md
+desktop/target

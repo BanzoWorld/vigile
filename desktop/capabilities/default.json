@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "La fenêtre n’a accès qu’aux trois commandes de Vigile.",
+  "windows": ["main"],
+  "permissions": []
+}
