@@ -3,7 +3,9 @@
   "productName": "Vigile",
   "version": "../package.json",
   "identifier": "io.github.banzoworld.vigile",
-  "build": { "frontendDist": "../dist/desktop" },
+  "build": {
+    "frontendDist": "../dist/desktop"
+  },
   "app": {
     "withGlobalTauri": true,
     "windows": [
@@ -30,6 +32,14 @@
     "category": "DeveloperTool",
     "shortDescription": "Vérifie un projet avant de l’installer",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/256x256.png", "icons/icon.ico"],
-    "windows": { "nsis": { "installMode": "currentUser", "languages": ["French", "English"] } }
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["French", "English"],
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "icons/entete.bmp",
+        "sidebarImage": "icons/cote.bmp"
+      }
+    }
   }
 }

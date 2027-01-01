@@ -1,6 +1,6 @@
 {
   "name": "vigile",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Lit un projet GitHub, Hugging Face, npm ou PyPI et signale ce qui est dangereux, sans rien exécuter.",
   "license": "MIT",
   "author": "BanzoWorld",
