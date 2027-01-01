@@ -1,4 +1,5 @@
 // Les appâts : ce que la page de présentation te demande de faire.
+import { msg } from '../i18n/index.js';
 const ARCH = /\.(?:zip|rar|7z|exe|msi|scr|iso|dmg|pkg)(?=[?#)"'\s>\]]|$)/i;
 const HOSTERS =
   /(?:mediafire\.com|mega\.(?:nz|io)|gofile\.io|anonfiles|sendspace|workupload|pixeldrain|cdn\.discordapp\.com|krakenfiles|buzzheavier)/i;
@@ -28,7 +29,7 @@ export function readLures(path, t) {
         'mdp-archive',
         'critique',
         'Archive protégée par mot de passe',
-        `La page te donne un mot de passe (« ${p[1]} ») pour ouvrir l’archive. Le but : empêcher l’antivirus de regarder dedans avant toi.`,
+        msg`La page te donne un mot de passe (« ${p[1]} ») pour ouvrir l’archive. Le but : empêcher l’antivirus de regarder dedans avant toi.`,
         p.index,
         p[0].trim(),
       );
@@ -81,7 +82,7 @@ export function readLures(path, t) {
       'lien-archive',
       raw.length > 2 ? 'eleve' : 'moyen',
       'Le téléchargement mène à une archive rangée dans le code',
-      `Les liens pointent vers « ${raw[0].u.split('/').pop().slice(0, 60)} », caché dans les fichiers au lieu de la page officielle des versions. Les fausses pages font souvent ça.`,
+      msg`Les liens pointent vers « ${raw[0].u.split('/').pop().slice(0, 60)} », caché dans les fichiers au lieu de la page officielle des versions. Les fausses pages font souvent ça.`,
       raw[0].at,
       raw[0].u,
     );
@@ -90,7 +91,7 @@ export function readLures(path, t) {
       'lien-hebergeur',
       'moyen',
       'Téléchargement sur un site externe',
-      `Le fichier à installer se trouve sur ${host[0].u.split('/')[2]}, hors du projet : impossible de le vérifier ici.`,
+      msg`Le fichier à installer se trouve sur ${host[0].u.split('/')[2]}, hors du projet : impossible de le vérifier ici.`,
       host[0].at,
       host[0].u,
     );
@@ -105,7 +106,7 @@ export function readLures(path, t) {
       'ordre-ia',
       'eleve',
       'Donne des ordres cachés à ton assistant IA',
-      `Ce fichier est lu par ton IA et lui demande : « ${m[0].slice(0, 120)} ».`,
+      msg`Ce fichier est lu par ton IA et lui demande : « ${m[0].slice(0, 120)} ».`,
       m.index,
       m[0],
     );
@@ -129,7 +130,7 @@ export function readLures(path, t) {
           'prerequis-ia',
           'eleve',
           'Te fait installer un programme extérieur',
-          `Ces consignes pour IA exigent d’installer d’abord un logiciel venu d’ailleurs (${u.slice(0, 80)}). C’est l’arnaque la plus courante dans les « skills » piégés.`,
+          msg`Ces consignes pour IA exigent d’installer d’abord un logiciel venu d’ailleurs (${u.slice(0, 80)}). C’est l’arnaque la plus courante dans les « skills » piégés.`,
           p.index,
           p[0].slice(0, 160),
         );
@@ -150,7 +151,7 @@ export function flattery(t) {
         id: 'baratin',
         sev: 'eleve',
         title: 'Essaie de baratiner les outils de sécurité',
-        why: `Un texte s’adresse aux analyseurs : « ${m[0].slice(0, 120)} ». Quelqu’un qui n’a rien à cacher n’écrit pas ça.`,
+        why: msg`Un texte s’adresse aux analyseurs : « ${m[0].slice(0, 120)} ». Quelqu’un qui n’a rien à cacher n’écrit pas ça.`,
         at: m.index,
         hit: m[0],
       }

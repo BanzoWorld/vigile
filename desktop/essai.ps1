@@ -49,9 +49,9 @@ try {
       @{ target = 'pip install flask'; report = 'vigile-flask'; verdict = 'rien' },
       @{ target = 'github.com/BanzoWorld/unapp'; report = 'vigile-BanzoWorld_unapp'; verdict = 'rien' }
     )) {
-    $field = Find ([Windows.Automation.ControlType]::Edit) 'Lien ou commande'
+    $field = Find ([Windows.Automation.ControlType]::Edit) '^(Link or install|Lien ou commande)'
     $field.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue($case.target)
-    Click '^Analyser'
+    Click '^(Scan|Analyser)$'
     Start-Sleep -Milliseconds 500
     Click '^JSON' 90
     $file = Join-Path $downloads "$($case.report).json"

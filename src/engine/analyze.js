@@ -1,4 +1,5 @@
 // Chef d'orchestre : prend des fichiers, rend un verdict lisible. N'exécute jamais rien de ce qu'il lit.
+import { msg, num, list } from '../i18n/index.js';
 import { toText, looksBinary, latin1, sha256 } from './bytes.js';
 import { isZip, zipFiles, zipIndex, zipRead, memReader, tarFiles, asarFiles } from './archive.js';
 import { peel } from './decode.js';
@@ -87,7 +88,7 @@ export async function analyze(bundle, opt = {}) {
   const log = opt.log || (() => {});
   const pre = opt.prefix || '';
   const t0 = Date.now();
-  const secs = (x) => ((Date.now() - x) / 1000).toFixed(2).replace('.', ',') + ' s';
+  const secs = (x) => [num((Date.now() - x) / 1000, 2), ' s'];
   const state = new Map();
   const mark = (p, s) => state.set(p, s);
   const files = bundle.files.filter((f) => !/(?:^|\/)\.git\//.test(f.path));
@@ -103,19 +104,18 @@ export async function analyze(bundle, opt = {}) {
     if (sev > 0)
       log(
         sev > 2 ? 'err' : 'warn',
-        `règle ${f.id} : ${f.title} (${pre}${extra.inside ? extra.inside + ' › ' : ''}${path}${src && !extra.noLine ? ':' + lineAt(src, f.at || 0) : ''})`,
+        msg`règle ${f.id} : ${f.title} (${pre}${extra.inside ? extra.inside + ' › ' : ''}${path}${src && !extra.noLine ? ':' + lineAt(src, f.at || 0) : ''})`,
       );
     const inTest = quiet && sev < 2 && (opt.inTest || TEST_FILE.test(path));
     findings.push({
       id: f.id,
       sev: SEVS[sev],
       test: inTest,
-      title: f.title + (inTest ? ', dans un fichier de test' : ''),
+      title: inTest ? [f.title, ', dans un fichier de test'] : f.title,
       why:
-        f.why +
-        (quiet && f.sev !== SEVS[sev]
-          ? ' (Trouvé dans un dossier de tests ou d’exemples : risque réduit.)'
-          : ''),
+        quiet && f.sev !== SEVS[sev]
+          ? [f.why, ' (Trouvé dans un dossier de tests ou d’exemples : risque réduit.)']
+          : f.why,
       path: extra.inside ? `${extra.inside} › ${path}` : path,
       line: src && !extra.noLine ? lineAt(src, f.at || 0) : null,
       col: src && !extra.noLine ? (f.at || 0) - (src.lastIndexOf('\n', (f.at || 0) - 1) + 1) : 0,
@@ -178,7 +178,7 @@ export async function analyze(bundle, opt = {}) {
       if (f.size > (lang ? maxFile : 40e6)) {
         stats.unread.push(p);
         mark(p, 'illisible');
-        log('warn', `non lu : ${pre}${p} (${Math.round(f.size / 1e6)} Mo, trop lourd)`);
+        log('warn', msg`non lu : ${pre}${p} (${Math.round(f.size / 1e6)} Mo, trop lourd)`);
         if (EXE.test(p)) bins.push({ path: p, tooBig: true });
         return;
       }
@@ -194,7 +194,7 @@ export async function analyze(bundle, opt = {}) {
       stats.read++;
       stats.bytes += b.length;
       mark(p, 'lu');
-      log('detail', `lu ${pre}${p} (${b.length} o)`);
+      log('detail', msg`lu ${pre}${p} (${b.length} o)`);
       const k = sniff(b);
       if (k) {
         mark(p, 'binaire');
@@ -230,7 +230,7 @@ export async function analyze(bundle, opt = {}) {
       if (opt.debug) console.error(p, e);
       stats.unread.push(p);
       mark(p, 'illisible');
-      log('warn', `non lu : ${pre}${p} (${e.message})`);
+      log('warn', msg`non lu : ${pre}${p} (${e.text ?? e.message})`);
     }
   };
   const q = files.slice();
@@ -241,10 +241,7 @@ export async function analyze(bundle, opt = {}) {
   );
 
   if (!pre)
-    log(
-      'info',
-      `lecture terminée : ${stats.read} fichiers, ${(stats.bytes / 1e6).toFixed(1).replace('.', ',')} Mo, ${secs(t0)}`,
-    );
+    log('info', msg`lecture terminée : ${stats.read} fichiers, ${num(stats.bytes / 1e6, 1)} Mo, ${secs(t0)}`);
 
   // 2. Ce qui part tout seul
   const plain = new Map([...texts].filter(([, v]) => v.t.length < 4e6).map(([k, v]) => [k, v.t]));
@@ -252,13 +249,16 @@ export async function analyze(bundle, opt = {}) {
   const autoruns = [
     ...new Map(
       inline.map((i) => [
-        i.how + i.text,
+        JSON.stringify(i.how) + i.text,
         { how: i.how, when: i.when, cmd: i.text.slice(0, 300), path: i.path },
       ]),
     ).values(),
   ];
   for (const a of autoruns)
-    log('info', `lancement automatique : ${a.how}, ${a.when} : ${a.cmd.replace(/\s+/g, ' ').slice(0, 120)}`);
+    log(
+      'info',
+      msg`lancement automatique : ${a.how}, ${a.when} : ${a.cmd.replace(/\s+/g, ' ').slice(0, 120)}`,
+    );
   for (const c of inline) {
     const r = await scanText(c.text, {
       path: c.path,
@@ -323,7 +323,7 @@ export async function analyze(bundle, opt = {}) {
           id: 'deguise',
           sev: 'critique',
           title: 'Code déguisé en image ou en police',
-          why: `« ${path.split('/').pop()} » prétend être une image ou une police, mais contient du texte de programme.`,
+          why: msg`« ${path.split('/').pop()} » prétend être une image ou une police, mais contient du texte de programme.`,
           at: 0,
         },
         path,
@@ -346,7 +346,7 @@ export async function analyze(bundle, opt = {}) {
   if (!pre)
     log(
       'info',
-      `règles appliquées à ${texts.size} fichiers texte, ${stats.layers} couche(s) cachée(s) décodée(s), ${secs(t1)}`,
+      msg`règles appliquées à ${texts.size} fichiers texte, ${stats.layers} couche(s) cachée(s) décodée(s), ${secs(t1)}`,
     );
 
   // 4. Les binaires et les modèles d'IA
@@ -359,7 +359,7 @@ export async function analyze(bundle, opt = {}) {
       if (opt.debug) console.error(b.path, e);
       stats.unread.push(b.path);
       mark(b.path, 'illisible');
-      log('warn', `non lu : ${pre}${b.path} (${e.message})`);
+      log('warn', msg`non lu : ${pre}${b.path} (${e.text ?? e.message})`);
     }
   }
 
@@ -370,7 +370,7 @@ export async function analyze(bundle, opt = {}) {
     for (const f of thief) {
       f.sev = 'eleve';
       f.title = 'Fouille dans des données très privées';
-      f.why = `Plusieurs fichiers de ce projet (${where.size}) vont chercher des mots de passe, cookies ou portefeuilles. Si ce n’est pas exactement ce que tu cherchais, n’installe pas.`;
+      f.why = msg`Plusieurs fichiers de ce projet (${where.size}) vont chercher des mots de passe, cookies ou portefeuilles. Si ce n’est pas exactement ce que tu cherchais, n’installe pas.`;
     }
   const top = (id, sev, title, why, path = '') =>
     findings.push({ id, sev, title, why, path, line: null, code: '', auto: null });
@@ -381,7 +381,7 @@ export async function analyze(bundle, opt = {}) {
         'connu',
         t === 'spam' ? 'eleve' : 'critique',
         t === 'spam' ? 'Faux paquet connu' : 'Déjà signalé comme malveillant',
-        `« ${bundle.name} » figure dans la base publique des paquets malveillants (OpenSSF).`,
+        msg`« ${bundle.name} » figure dans la base publique des paquets malveillants (OpenSSF).`,
       );
   }
   if (
@@ -402,7 +402,7 @@ export async function analyze(bundle, opt = {}) {
       'appat',
       'moyen',
       'Thème souvent utilisé comme appât',
-      `Ce projet parle de « ${crack[0]} ». Les cracks, triches et gains faciles sont l’emballage préféré des virus.`,
+      msg`Ce projet parle de « ${crack[0]} ». Les cracks, triches et gains faciles sont l’emballage préféré des virus.`,
     );
   if (bundle.meta)
     for (const f of judgeReputation(bundle.meta, { codeFiles, findings }))
@@ -454,7 +454,7 @@ async function scanBinary(b, { report, stats, codeFiles, depth, opt, findings, l
       'double-ext',
       'critique',
       'Programme déguisé en document',
-      `« ${name.replace(/\u202e/g, '⟲')} » se fait passer pour un document, mais c’est un programme.`,
+      msg`« ${name.replace(/\u202e/g, '⟲')} » se fait passer pour un document, mais c’est un programme.`,
     );
   if (['exe', 'elf', 'macho'].includes(kind)) {
     if (b.mask || /\.(?:png|jpe?g|gif|txt|dat|log|css|json|md|ico|svg|woff2?|ttf|pdf|mp[34])$/i.test(name))
@@ -462,14 +462,14 @@ async function scanBinary(b, { report, stats, codeFiles, depth, opt, findings, l
         'exe-deguise',
         'critique',
         'Programme déguisé en fichier inoffensif',
-        `« ${name} » a l’air d’un fichier banal, mais c’est un programme exécutable.`,
+        msg`« ${name} » a l’air d’un fichier banal, mais c’est un programme exécutable.`,
       );
     const pe = kind === 'exe' ? readPE(bytes) : null;
     const hash = await sha256(bytes);
     const bits = [];
     if (pe) {
       if (!pe.signed) bits.push('non signé');
-      if (pe.packer) bits.push(`compressé avec ${pe.packer}`);
+      if (pe.packer) bits.push(msg`compressé avec ${pe.packer}`);
     }
     const pyi = await pyInstaller(bytes);
     if (pyi) {
@@ -484,7 +484,7 @@ async function scanBinary(b, { report, stats, codeFiles, depth, opt, findings, l
         id: 'binaire',
         sev: hot ? 'eleve' : pe && !pe.signed && !pe.dll && codeFiles < 3 ? 'moyen' : 'info',
         title: 'Programme déjà compilé dans le projet',
-        why: `« ${name} » est un programme prêt à l’emploi${bits.length ? ` (${bits.join(', ')})` : ''}. On ne peut pas lire son code : vérifie son empreinte sur VirusTotal avant de le lancer.`,
+        why: msg`« ${name} » est un programme prêt à l’emploi${bits.length ? [' (', list(bits, ', '), ')'] : ''}. On ne peut pas lire son code : vérifie son empreinte sur VirusTotal avant de le lancer.`,
         at: 0,
       },
       p,
@@ -537,7 +537,7 @@ async function scanBinary(b, { report, stats, codeFiles, depth, opt, findings, l
         'archive-opaque',
         codeFiles < 3 ? 'eleve' : 'moyen',
         'Archive que je ne peux pas ouvrir',
-        `« ${name} » est au format ${kind.toUpperCase()}. Son contenu n’a pas été vérifié.`,
+        msg`« ${name} » est au format ${kind.toUpperCase()}. Son contenu n’a pas été vérifié.`,
       );
     return;
   }
@@ -547,7 +547,7 @@ async function scanBinary(b, { report, stats, codeFiles, depth, opt, findings, l
       return;
     }
     const inner = kind === 'zip' ? await zipFiles(bytes) : asarFiles(bytes);
-    log('info', `archive ouverte : ${pre}${p} (${inner.length} fichiers)`);
+    log('info', msg`archive ouverte : ${pre}${p} (${inner.length} fichiers)`);
     if (MODEL.test(name) && inner.some((f) => /data\.pkl$/.test(f.path)))
       return scanModel({ size: bytes.length, read: async () => bytes }, say, stats, p);
     const r = await analyze(
@@ -601,7 +601,7 @@ async function scanModel(f, say, stats, path) {
       'modele-exe',
       /exe|elf|macho/.test(sniff(head)) ? 'critique' : 'info',
       'Fichier de modèle d’un type inattendu',
-      `Ce fichier est en réalité de type « ${sniff(head)} ».`,
+      msg`Ce fichier est en réalité de type « ${sniff(head)} ».`,
     );
   for (const b of pickles) {
     const r = scanPickles(b);
@@ -622,14 +622,14 @@ async function scanModel(f, say, stats, path) {
         'modele',
         'critique',
         'Modèle d’IA piégé',
-        `Ouvrir ce fichier en Python lance « ${[...new Set(bad.map(nm))].slice(0, 4).join(', ')} » tout seul. Un vrai modèle ne contient que des nombres.${cmd ? ` Commande cachée : « ${cmd.slice(0, 200)} »` : ''}`,
+        msg`Ouvrir ce fichier en Python lance « ${[...new Set(bad.map(nm))].slice(0, 4).join(', ')} » tout seul. Un vrai modèle ne contient que des nombres.${cmd ? msg` Commande cachée : « ${cmd.slice(0, 200)} »` : ''}`,
       );
     } else if (odd.length)
       say(
         'modele-inconnu',
         'moyen',
         'Modèle qui charge du code peu courant',
-        `Ouvrir ce fichier utilise ${[...new Set(odd.map(nm))].slice(0, 4).join(', ')}. C’est peut-être un composant du projet, mais je ne le connais pas. Préfère la version « safetensors » s’il y en a une.`,
+        msg`Ouvrir ce fichier utilise ${[...new Set(odd.map(nm))].slice(0, 4).join(', ')}. C’est peut-être un composant du projet, mais je ne le connais pas. Préfère la version « safetensors » s’il y en a une.`,
       );
   }
 }

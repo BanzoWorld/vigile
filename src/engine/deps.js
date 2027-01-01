@@ -1,4 +1,5 @@
 // Dépendances : paquets piégés connus (si la base est chargée), fautes de frappe volontaires, sources bizarres.
+import { msg } from '../i18n/index.js';
 import { nameHash } from './bytes.js';
 import { parseJSON } from './entries.js';
 
@@ -141,7 +142,7 @@ export function judgeDeps(path, text, published = false) {
           id: 'index',
           sev: 'moyen',
           title: 'Installe depuis un dépôt inconnu',
-          why: `Les paquets Python viennent de ${d.index.slice(0, 80)} et pas du site officiel.`,
+          why: msg`Les paquets Python viennent de ${d.index.slice(0, 80)} et pas du site officiel.`,
           at: line(d.index),
         });
       continue;
@@ -158,7 +159,7 @@ export function judgeDeps(path, text, published = false) {
           id: 'dep-url',
           sev: 'moyen',
           title: 'Composant pris sur un site inconnu',
-          why: `Un composant est téléchargé depuis ${d.url.slice(0, 90)}, hors des dépôts officiels.`,
+          why: msg`Un composant est téléchargé depuis ${d.url.slice(0, 90)}, hors des dépôts officiels.`,
           at: line(d.url),
         });
       if (!d.name) continue;
@@ -172,7 +173,7 @@ export function judgeDeps(path, text, published = false) {
         id: 'dep-piege',
         sev: d.dev ? 'eleve' : 'critique',
         title: 'Dépend d’un paquet piégé connu',
-        why: `« ${d.name} » figure dans la base publique des paquets malveillants (OpenSSF). L’installer, c’est installer le virus avec.`,
+        why: msg`« ${d.name} » figure dans la base publique des paquets malveillants (OpenSSF). L’installer, c’est installer le virus avec.`,
         at: line(d.name),
         hit: d.name,
       });
@@ -183,7 +184,7 @@ export function judgeDeps(path, text, published = false) {
         title: d.exact
           ? 'Utilise une version piratée d’un paquet'
           : 'Dépendance dont une version a été piratée',
-        why: `« ${d.name} » est peut-être un vrai paquet, mais sa version ${d.version} a été signalée comme malveillante (base OpenSSF).`,
+        why: msg`« ${d.name} » est peut-être un vrai paquet, mais sa version ${d.version} a été signalée comme malveillante (base OpenSSF).`,
         at: line(d.name),
         hit: `${d.name} ${d.version}`,
       });
@@ -192,7 +193,7 @@ export function judgeDeps(path, text, published = false) {
         id: 'dep-spam',
         sev: 'moyen',
         title: 'Dépend d’un paquet poubelle',
-        why: `« ${d.name} » a été signalé comme faux paquet créé en masse.`,
+        why: msg`« ${d.name} » a été signalé comme faux paquet créé en masse.`,
         at: line(d.name),
         hit: d.name,
       });
@@ -205,7 +206,7 @@ export function judgeDeps(path, text, published = false) {
         id: 'dep-url',
         sev: 'critique',
         title: 'Composant pris sur un site inconnu',
-        why: `« ${d.name} » est téléchargé depuis ${d.spec.slice(0, 90)}, hors du dépôt officiel. Son contenu peut changer à tout moment.`,
+        why: msg`« ${d.name} » est téléchargé depuis ${d.spec.slice(0, 90)}, hors du dépôt officiel. Son contenu peut changer à tout moment.`,
         at: line(d.spec),
         hit: d.spec,
       });
@@ -216,7 +217,7 @@ export function judgeDeps(path, text, published = false) {
           id: 'dep-sosie',
           sev: 'moyen',
           title: 'Nom de paquet qui ressemble à un autre',
-          why: `« ${d.name} » est à une lettre de « ${s} », très connu. Peut-être une simple coïncidence, peut-être un faux.`,
+          why: msg`« ${d.name} » est à une lettre de « ${s} », très connu. Peut-être une simple coïncidence, peut-être un faux.`,
           at: line(d.name),
           hit: d.name,
         });

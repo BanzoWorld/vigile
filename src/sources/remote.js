@@ -1,11 +1,14 @@
 // Va lire les projets en ligne. Trois voies pour GitHub : archive directe (extension, terminal) ou API + fichiers bruts (page web).
+import { msg, tr } from '../i18n/index.js';
 import { openArchive } from './local.js';
 import { langOf } from '../engine/signals.js';
 
 export class SourceError extends Error {
-  constructor(code, msg) {
-    super(msg);
+  /** @param text texte ou message à traduire, gardé dans .text */
+  constructor(code, text) {
+    super(tr(text));
     this.code = code;
+    this.text = text;
   }
 }
 const enc = (p) => p.split('/').map(encodeURIComponent).join('/');
@@ -16,7 +19,7 @@ async function get(url, o = {}) {
     try {
       r = await fetch(url, { ...o, signal: AbortSignal.timeout(o.ms || 60000) });
     } catch {
-      if (i === 2) throw new SourceError('reseau', `Impossible de joindre ${new URL(url).host}.`);
+      if (i === 2) throw new SourceError('reseau', msg`Impossible de joindre ${new URL(url).host}.`);
     }
     if (r && r.status !== 429 && r.status < 500) break;
     const ra = Number(r?.headers.get('retry-after'));
@@ -55,17 +58,17 @@ function check(r, what) {
   if (r.status === 404)
     throw new SourceError(
       'introuvable',
-      `${what} est introuvable. Vérifie l’orthographe, ou c’est un projet privé.`,
+      msg`${what} est introuvable. Vérifie l’orthographe, ou c’est un projet privé.`,
     );
   if (r.status === 403 || r.status === 429) {
     const h = r.url ? new URL(r.url).host.replace(/^(?:api|www|raw)\./, '') : 'Le site';
     throw new SourceError(
       'limite',
-      `${h} limite le nombre de demandes. Réessaie un peu plus tard, ou télécharge l’archive et dépose-la ici.`,
+      msg`${h} limite le nombre de demandes. Réessaie un peu plus tard, ou télécharge l’archive et dépose-la ici.`,
     );
   }
-  if (r.status === 401) throw new SourceError('prive', `${what} demande un compte ou une autorisation.`);
-  throw new SourceError('reseau', `Réponse inattendue (${r.status}).`);
+  if (r.status === 401) throw new SourceError('prive', msg`${what} demande un compte ou une autorisation.`);
+  throw new SourceError('reseau', msg`Réponse inattendue (${r.status}).`);
 }
 
 const api = async (p) => {
@@ -233,7 +236,7 @@ async function npm(t, o) {
     throw new SourceError(
       'introuvable',
       t.version
-        ? `La version ${t.version} n’existe pas (ou plus : les versions piratées sont retirées).`
+        ? msg`La version ${t.version} n’existe pas (ou plus : les versions piratées sont retirées).`
         : 'Ce paquet n’a plus aucune version disponible.',
     );
   o.step?.('Téléchargement du paquet');

@@ -8,6 +8,7 @@
       name="description"
       content="Vérifie un projet GitHub, Hugging Face, npm ou PyPI avant de l’installer. Lit le code, n’exécute rien."
     />
+    <!--HEAD-->
     <!--STYLE-->
   </head>
   <body>
@@ -50,7 +51,7 @@
     </svg>
 
     <header id="bar">
-      <a class="logo" href="#" id="home" aria-label="Vigile, revenir à l’accueil"
+      <a class="logo" href="#" id="home" aria-label="Vigile, revenir à l’accueil" data-t="aria-label"
         ><svg viewBox="0 0 24 24" aria-hidden="true">
           <path
             d="M1 3h6.400L12 11l4.600-8H23l-5.500 9.600h-3.100L18.200 6h-.9L12 15.200 6.700 6h-.9l3.800 6.600H6.500zM7.400 14.200h3.100L12 16.800l1.500-2.600h3.100L12 22z"
@@ -66,8 +67,9 @@
           autocapitalize="off"
           spellcheck="false"
           placeholder="github.com/auteur/projet, npm:paquet, pip install paquet"
+          data-t="placeholder"
         /><button id="go" class="btn main">
-          <svg><use href="#i-scan" /></svg><span>Analyser</span>
+          <svg><use href="#i-scan" /></svg><span data-t>Analyser</span>
         </button>
       </form>
       <button
@@ -75,18 +77,19 @@
         class="btn"
         id="pick"
         title="Ouvrir une archive ZIP, TGZ ou WHL. Tu peux aussi la déposer n’importe où dans la fenêtre."
+        data-t="title"
       >
-        <svg><use href="#i-zip" /></svg><span>Ouvrir un ZIP</span></button
+        <svg><use href="#i-zip" /></svg><span data-t>Ouvrir un ZIP</span></button
       ><input type="file" id="file" hidden />
       <div id="state" role="status" aria-live="polite">Prêt</div>
     </header>
     <div id="prog" aria-hidden="true"><i></i></div>
 
     <main id="main">
-      <section id="p-tree" aria-label="Fichiers">
+      <section id="p-tree" aria-label="Fichiers" data-t="aria-label">
         <div class="head">
-          <h2>Fichiers</h2>
-          <label class="tick"><input type="checkbox" id="onlybad" />Signalés</label>
+          <h2 data-t>Fichiers</h2>
+          <label class="tick"><input type="checkbox" id="onlybad" /><span data-t>Signalés</span></label>
         </div>
         <input
           id="filter"
@@ -94,8 +97,9 @@
           placeholder="Filtrer par nom"
           aria-label="Filtrer les fichiers par nom"
           autocomplete="off"
+          data-t="placeholder aria-label"
         />
-        <div id="tree" role="tree" aria-label="Arborescence des fichiers analysés"></div>
+        <div id="tree" role="tree" aria-label="Arborescence des fichiers analysés" data-t="aria-label"></div>
       </section>
       <div
         class="split v"
@@ -104,12 +108,13 @@
         aria-orientation="vertical"
         aria-label="Largeur de l’arborescence"
         tabindex="0"
+        data-t="aria-label"
       ></div>
       <div id="work">
-        <section id="p-verdict" aria-label="Verdict"></section>
-        <section id="p-list" aria-label="Alertes"></section>
+        <section id="p-verdict" aria-label="Verdict" data-t="aria-label"></section>
+        <section id="p-list" aria-label="Alertes" data-t="aria-label"></section>
         <div id="mid">
-          <section id="p-code" aria-label="Inspecteur">
+          <section id="p-code" aria-label="Inspecteur" data-t="aria-label">
             <div class="head">
               <h2 id="cpath">Inspecteur</h2>
               <span id="cinfo"></span>
@@ -123,10 +128,11 @@
             aria-orientation="vertical"
             aria-label="Largeur du détail"
             tabindex="0"
+            data-t="aria-label"
           ></div>
-          <section id="p-side" aria-label="Détail et vérifications">
+          <section id="p-side" aria-label="Détail et vérifications" data-t="aria-label">
             <div id="detail"></div>
-            <div class="head"><h2>Vérifications effectuées</h2></div>
+            <div class="head"><h2 data-t>Vérifications effectuées</h2></div>
             <table id="checks">
               <tbody></tbody>
             </table>
@@ -140,11 +146,14 @@
         aria-orientation="horizontal"
         aria-label="Hauteur du journal"
         tabindex="0"
+        data-t="aria-label"
       ></div>
-      <section id="p-log" aria-label="Journal d’analyse">
+      <section id="p-log" aria-label="Journal d’analyse" data-t="aria-label">
         <div class="head">
-          <h2>Journal</h2>
-          <label class="tick"><input type="checkbox" id="verbose" />Chaque fichier lu</label>
+          <h2 data-t>Journal</h2>
+          <label class="tick"
+            ><input type="checkbox" id="verbose" /><span data-t>Chaque fichier lu</span></label
+          >
         </div>
         <div id="log" tabindex="0"></div>
       </section>
@@ -152,82 +161,88 @@
 
     <footer id="status">
       <span id="st-left">Aucun projet ouvert</span><span id="st-db"></span
-      ><button type="button" id="about">Fiabilité et limites</button
+      ><button type="button" id="install" hidden data-t>Installer</button
+      ><a class="web" href="https://github.com/BanzoWorld/vigile/releases/latest" data-t
+        >Télécharger l’application</a
+      ><a class="web" href="https://github.com/BanzoWorld/vigile" data-t>Code source</a
+      ><button type="button" id="about" data-t>Fiabilité et limites</button
+      ><button type="button" id="lang">
+        <span data-t>English</span></button
       ><button type="button" id="theme">
-        <svg><use href="#i-theme" /></svg><span>Thème clair</span>
+        <svg><use href="#i-theme" /></svg><span data-t>Thème clair</span>
       </button>
     </footer>
 
     <dialog id="dlg" aria-labelledby="dlgt">
       <div class="head">
-        <h2 id="dlgt">Fiabilité et limites</h2>
-        <button type="button" class="btn" id="dlgx">Fermer</button>
+        <h2 id="dlgt" data-t>Fiabilité et limites</h2>
+        <button type="button" class="btn" id="dlgx" data-t>Fermer</button>
       </div>
       <div class="body">
-        <p>
+        <p data-t>
           Mesure faite en janvier 2027 sur des échantillons qui n’ont pas servi à régler l’outil, avant
           l’ajout de la liste OpenSSF. Source : base publique de Datadog.
         </p>
         <table>
           <thead>
             <tr>
-              <th>Échantillons</th>
-              <th>Alerte levée</th>
-              <th>Part</th>
+              <th data-t>Échantillons</th>
+              <th data-t>Alerte levée</th>
+              <th data-t>Part</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Paquets npm piratés</td>
-              <td>67 sur 73</td>
+              <td data-t>Paquets npm piratés</td>
+              <td data-t>67 sur 73</td>
               <td>92 %</td>
             </tr>
             <tr>
-              <td>Faux paquets npm</td>
-              <td>196 sur 248</td>
+              <td data-t>Faux paquets npm</td>
+              <td data-t>196 sur 248</td>
               <td>79 %</td>
             </tr>
             <tr>
-              <td>Faux paquets Python</td>
-              <td>150 sur 183</td>
+              <td data-t>Faux paquets Python</td>
+              <td data-t>150 sur 183</td>
               <td>82 %</td>
             </tr>
             <tr>
-              <td>Paquets Python piratés</td>
-              <td>4 sur 8</td>
+              <td data-t>Paquets Python piratés</td>
+              <td data-t>4 sur 8</td>
               <td>50 %</td>
             </tr>
             <tr>
-              <td>Skills pour assistants IA</td>
-              <td>27 sur 70</td>
+              <td data-t>Skills pour assistants IA</td>
+              <td data-t>27 sur 70</td>
               <td>39 %</td>
             </tr>
             <tr>
-              <td>Projets sains</td>
-              <td>10 sur 227</td>
+              <td data-t>Projets sains</td>
+              <td data-t>10 sur 227</td>
               <td>4 %</td>
             </tr>
           </tbody>
         </table>
-        <p>
+        <p data-t>
           Sur les 10 projets sains signalés, 7 sont des outils de piratage, d’activation ou de chiffrement de
           code. Les 3 autres étaient des erreurs, dont 2 corrigées depuis.
         </p>
         <ul>
-          <li>
+          <li data-t>
             Une analyse sans alerte ne prouve pas qu’un projet est sûr. Environ un paquet malveillant sur cinq
             n’a pas été détecté.
           </li>
-          <li>Le code téléchargé plus tard par le projet n’est pas visible ici.</li>
-          <li>
+          <li data-t>Le code téléchargé plus tard par le projet n’est pas visible ici.</li>
+          <li data-t>
             L’intérieur d’un programme compilé n’est pas lisible. Seuls son type, sa signature et ses textes
             sont vérifiés.
           </li>
-          <li>Rien n’est exécuté. Un ZIP ouvert ici ne quitte pas ton appareil.</li>
+          <li data-t>Rien n’est exécuté. Un ZIP ouvert ici ne quitte pas ton appareil.</li>
         </ul>
       </div>
     </dialog>
-    <div id="dropzone" hidden>Dépose l’archive pour l’analyser</div>
+    <div id="dropzone" hidden data-t>Dépose l’archive pour l’analyser</div>
     <!--SCRIPTS-->
   </body>
 </html>

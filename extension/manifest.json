@@ -1,14 +1,24 @@
 {
   "manifest_version": 3,
   "name": "Vigile",
-  "version": "1.1.2",
-  "description": "Scanne un projet GitHub, Hugging Face, npm ou PyPI avant que tu l’installes, et t’explique en français ce qui est dangereux.",
-  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
-  "action": {
-    "default_title": "Scanner cette page",
-    "default_icon": { "16": "icon16.png", "32": "icon32.png" }
+  "version": "1.2.0",
+  "description": "__MSG_description__",
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
   },
-  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "__MSG_scan_page__",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
   "permissions": ["activeTab"],
   "host_permissions": [
     "https://api.github.com/*",
@@ -40,5 +50,6 @@
         "https://pypi.org/*"
       ]
     }
-  ]
+  ],
+  "default_locale": "en"
 }

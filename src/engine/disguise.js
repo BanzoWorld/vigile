@@ -1,4 +1,5 @@
 // Tromperies visuelles : code poussé hors de l'écran, caractères invisibles, charabia généré.
+import { msg } from '../i18n/index.js';
 const PUA = /[\u{FE00}-\u{FE0F}\u{E0100}-\u{E01EF}]{8,}/u;
 const TAGS = /[\u{E0020}-\u{E007F}]{6,}/u;
 
@@ -21,7 +22,7 @@ export function disguise(text, lang) {
         id: 'invisible-ia',
         sev: 'eleve',
         title: 'Message invisible adressé à une IA',
-        why: `Un texte caché, que toi tu ne vois pas, dit : « ${t.slice(0, 160)} ».`,
+        why: msg`Un texte caché, que toi tu ne vois pas, dit : « ${t.slice(0, 160)} ».`,
         at: m.index,
       });
   }

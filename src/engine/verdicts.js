@@ -1,4 +1,5 @@
 // Les combinaisons : c'est ici qu'un ensemble d'indices devient une alerte, avec une phrase compréhensible.
+import { msg, list } from '../i18n/index.js';
 import { WHERE, CHANNEL } from './signals.js';
 
 const STRONG = [
@@ -21,7 +22,6 @@ const COVERT = [
   'canal.dns',
   'canal.botdiscord',
 ];
-export const list = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' et ' + a[a.length - 1]);
 
 // Hébergeurs depuis lesquels un vrai installeur télécharge normalement ses fichiers.
 // … sauf un programme rangé dans le dépôt d'un particulier.
@@ -67,7 +67,6 @@ export function judge(sig, c) {
   };
   const inst = c.auto?.strong;
   const auto = !!c.auto;
-  const when = ''; // le moment du lancement est affiché à part (champ « auto »)
   const strong = STRONG.filter((s) => sig.has(s));
   const big = strong.filter((s) => s !== 'vol.cles' && s !== 'vol.ssh');
   const net = ['envoi', 'reseau'];
@@ -91,7 +90,7 @@ export function judge(sig, c) {
       'vol-envoi',
       'critique',
       'Vole des données et les envoie',
-      `Ce code va chercher ${list(strong.map((s) => WHERE[s]))}, puis contacte ${CHANNEL[n.b]}.${when}`,
+      msg`Ce code va chercher ${list(strong.map((s) => WHERE[s]))}, puis contacte ${CHANNEL[n.b]}.`,
       n.x,
     );
   else if ((n = nearAny(strong, ['envoi']))) {
@@ -107,7 +106,7 @@ export function judge(sig, c) {
       'vol-envoi',
       sev,
       sev === 'critique' ? 'Vole des données et les envoie' : 'Lit des données sensibles et parle à internet',
-      `Ce code touche à ${list(strong.map((s) => WHERE[s]))} et sait envoyer des données vers ${CHANNEL.envoi}.${when}`,
+      msg`Ce code touche à ${list(strong.map((s) => WHERE[s]))} et sait envoyer des données vers ${CHANNEL.envoi}.`,
       n.x,
     );
   } else if (big.length > 1)
@@ -115,7 +114,7 @@ export function judge(sig, c) {
       'vol',
       'eleve',
       'Fouille dans des données très privées',
-      `Ce code vise ${list(big.map((s) => WHERE[s]))}. Un projet normal n’a aucune raison d’y toucher.${when}`,
+      msg`Ce code vise ${list(big.map((s) => WHERE[s]))}. Un projet normal n’a aucune raison d’y toucher.`,
       sig.get(big[0])[0],
     );
   else if (big.length)
@@ -123,7 +122,7 @@ export function judge(sig, c) {
       'vol',
       inst ? 'eleve' : 'moyen',
       'Touche à des données privées',
-      `Ce code mentionne ${WHERE[big[0]]}. Normal pour certains outils (gestionnaire de mots de passe, sauvegarde), louche pour le reste.${when}`,
+      msg`Ce code mentionne ${WHERE[big[0]]}. Normal pour certains outils (gestionnaire de mots de passe, sauvegarde), louche pour le reste.`,
       sig.get(big[0])[0],
     );
   else if (strong.length && inst)
@@ -131,7 +130,7 @@ export function judge(sig, c) {
       'vol',
       'moyen',
       'Touche à des clés d’accès pendant l’installation',
-      `Ce code mentionne ${list(strong.map((s) => WHERE[s]))}.${when}`,
+      msg`Ce code mentionne ${list(strong.map((s) => WHERE[s]))}.`,
       sig.get(strong[0])[0],
     );
 
@@ -140,7 +139,7 @@ export function judge(sig, c) {
       'env-envoi',
       'critique',
       'Envoie tes clés secrètes ailleurs',
-      `Ce code ramasse ${WHERE[n.a]} et contacte ${CHANNEL[n.b]}.${when}`,
+      msg`Ce code ramasse ${WHERE[n.a]} et contacte ${CHANNEL[n.b]}.`,
       n.x,
     );
   else if (inst && (n = nearAny(['vol.env'], ['envoi', 'reseau'])))
@@ -148,7 +147,7 @@ export function judge(sig, c) {
       'env-envoi',
       'critique',
       'Envoie tes clés secrètes ailleurs',
-      `Ce code ramasse ${WHERE['vol.env']} et les transmet à un serveur.${when}`,
+      msg`Ce code ramasse ${WHERE['vol.env']} et les transmet à un serveur.`,
       n.x,
     );
   else if (
@@ -162,7 +161,7 @@ export function judge(sig, c) {
       'env-envoi',
       'moyen',
       'Regroupe tes variables d’environnement et sait les envoyer',
-      `Ce code rassemble ${WHERE['vol.env']} et contient un envoi vers internet.${when}`,
+      msg`Ce code rassemble ${WHERE['vol.env']} et contient un envoi vers internet.`,
       sig.get('vol.env')[0],
     );
   else if ((n = near('vol.env', 'envoi', 500)) && !/^(?:cfg|md)$/.test(c.lang))
@@ -170,7 +169,7 @@ export function judge(sig, c) {
       'env-envoi',
       'moyen',
       'Regroupe tes variables d’environnement près d’un envoi réseau',
-      `Ce code rassemble ${WHERE['vol.env']} à quelques lignes d’un envoi vers internet. À vérifier.`,
+      msg`Ce code rassemble ${WHERE['vol.env']} à quelques lignes d’un envoi vers internet. À vérifier.`,
       n[0],
     );
 
@@ -192,7 +191,7 @@ export function judge(sig, c) {
         'recon-envoi',
         'critique',
         'Fiche ta machine et l’envoie à un inconnu',
-        `Ce code relève ${WHERE[n.a] || WHERE.recon}, puis contacte ${CHANNEL[n.b]}.${when}`,
+        msg`Ce code relève ${WHERE[n.a] || WHERE.recon}, puis contacte ${CHANNEL[n.b]}.`,
         n.x,
       );
     else if (inst && (n = nearAny([R], ['envoi'])) && reconKinds > 1)
@@ -200,7 +199,7 @@ export function judge(sig, c) {
         'recon-envoi',
         'critique',
         'Fiche ta machine pendant l’installation',
-        `Ce code relève ${WHERE[R] || WHERE.recon} et l’envoie vers ${CHANNEL.envoi}.${when}`,
+        msg`Ce code relève ${WHERE[R] || WHERE.recon} et l’envoie vers ${CHANNEL.envoi}.`,
         n.x,
       );
     else if (inst && (n = nearAny([R], net)))
@@ -212,7 +211,7 @@ export function judge(sig, c) {
             ? 'eleve'
             : 'moyen',
         'Relève des infos sur ta machine pendant l’installation',
-        `Ce code relève ${WHERE[R] || WHERE.recon} et se connecte à internet.${when}`,
+        msg`Ce code relève ${WHERE[R] || WHERE.recon} et se connecte à internet.`,
         n.x,
       );
   }
@@ -222,7 +221,7 @@ export function judge(sig, c) {
       'recon-envoi',
       'eleve',
       'Relève des infos sur ta machine et cache l’adresse contactée',
-      `Ce code relève ${WHERE.recon} et se connecte à une adresse écrite en code.${when}`,
+      msg`Ce code relève ${WHERE.recon} et se connecte à une adresse écrite en code.`,
       n[0],
     );
 
@@ -238,7 +237,7 @@ export function judge(sig, c) {
       'espion',
       'critique',
       'T’espionne et transmet',
-      `Ce code enregistre ${list(spy.map((s) => WHERE[s]))} et contacte ${CHANNEL[n.b]}.${when}`,
+      msg`Ce code enregistre ${list(spy.map((s) => WHERE[s]))} et contacte ${CHANNEL[n.b]}.`,
       n.x,
     );
   else if (
@@ -250,7 +249,7 @@ export function judge(sig, c) {
       'espion',
       'eleve',
       'Enregistre ton activité et sait l’envoyer',
-      `Ce code enregistre ${list(spy.map((s) => WHERE[s]))} et sait envoyer des données sur internet.${when}`,
+      msg`Ce code enregistre ${list(spy.map((s) => WHERE[s]))} et sait envoyer des données sur internet.`,
       n.x,
     );
   else if (spy.length)
@@ -258,7 +257,7 @@ export function judge(sig, c) {
       'espion',
       spy.length > 2 ? 'moyen' : 'info',
       'Peut accéder à ton clavier, ton écran ou ton micro',
-      `Ce code peut lire ${list(spy.map((s) => WHERE[s]))}. C’est normal pour un outil d’automatisation ou de capture, pas pour le reste.`,
+      msg`Ce code peut lire ${list(spy.map((s) => WHERE[s]))}. C’est normal pour un outil d’automatisation ou de capture, pas pour le reste.`,
       sig.get(spy[0])[0],
     );
   if ((n = near('espion.pressepapier', 'espion.adresses', 6000)))
@@ -266,7 +265,7 @@ export function judge(sig, c) {
       'clipper',
       'critique',
       'Remplace les adresses crypto que tu copies',
-      `Ce code surveille ton presse-papiers et repère les adresses crypto. C’est la technique pour remplacer l’adresse du destinataire par celle du voleur.${when}`,
+      `Ce code surveille ton presse-papiers et repère les adresses crypto. C’est la technique pour remplacer l’adresse du destinataire par celle du voleur.`,
       n[0],
     );
   if (sig.has('eth.piege'))
@@ -282,7 +281,7 @@ export function judge(sig, c) {
       'cle-crypto',
       'critique',
       'Envoie une clé privée ailleurs',
-      `Ce code manipule ${WHERE['vol.cle_crypto']} juste à côté d’un envoi vers ${CHANNEL[n.b]}.${when}`,
+      msg`Ce code manipule ${WHERE['vol.cle_crypto']} juste à côté d’un envoi vers ${CHANNEL[n.b]}.`,
       n.x,
     );
 
@@ -292,7 +291,7 @@ export function judge(sig, c) {
       'canal-espion',
       inst ? 'critique' : 'eleve',
       'Contacte un service de récupération discrète',
-      `L’adresse « ${sig.get('canal.espion')[0].hit} » appartient à un service qui sert surtout à recevoir des données volées ou à tester des failles.${when}`,
+      msg`L’adresse « ${sig.get('canal.espion')[0].hit} » appartient à un service qui sert surtout à recevoir des données volées ou à tester des failles.`,
       sig.get('canal.espion')[0],
     );
   if (sig.has('canal.webhook') && (sig.has('recon.ip') || sig.has('exec.dyn') || inst))
@@ -300,7 +299,7 @@ export function judge(sig, c) {
       'webhook',
       'critique',
       'Envoie des infos dans un salon Discord',
-      `Une adresse de salon Discord est écrite en dur, à côté de code qui récolte des infos ou exécute du code. C’est la signature des voleurs de comptes.${when}`,
+      `Une adresse de salon Discord est écrite en dur, à côté de code qui récolte des infos ou exécute du code. C’est la signature des voleurs de comptes.`,
       sig.get('canal.webhook')[0],
     );
   else if (sig.has('canal.webhook'))
@@ -318,7 +317,7 @@ export function judge(sig, c) {
           'canal-auto',
           'critique',
           'Contacte une adresse louche dès l’installation',
-          `Pendant l’installation, ce code contacte ${CHANNEL[k]} (${sig.get(k)[0].hit}). Un vrai projet ne fait pas ça.`,
+          msg`Pendant l’installation, ce code contacte ${CHANNEL[k]} (${sig.get(k)[0].hit}). Un vrai projet ne fait pas ça.`,
           sig.get(k)[0],
         );
         break;
@@ -335,7 +334,7 @@ export function judge(sig, c) {
       'canal-exec',
       n.a === 'canal.ip' && n.b === 'exec' ? 'moyen' : 'eleve',
       'Lance du code en lien avec une adresse louche',
-      `Ce code contacte ${CHANNEL[n.a]} (${n.x.hit}) et lance des programmes juste à côté.${when}`,
+      msg`Ce code contacte ${CHANNEL[n.a]} (${n.x.hit}) et lance des programmes juste à côté.`,
       n.x,
     );
 
@@ -362,7 +361,7 @@ export function judge(sig, c) {
       'cache-exec',
       two ? 'critique' : 'eleve',
       'Cache du code puis l’exécute',
-      `Une partie du code est cachée (${l.how.join(' → ')}) puis lancée en douce. On l’a décodée : voir l’extrait. Cacher son code ainsi sert presque toujours à tromper.${when}`,
+      msg`Une partie du code est cachée (${list(l.how, ' → ')}) puis lancée en douce. On l’a décodée : voir l’extrait. Cacher son code ainsi sert presque toujours à tromper.`,
       { at: l.at, hit: null, layer: l },
     );
   } else if (deep.length) {
@@ -383,7 +382,7 @@ export function judge(sig, c) {
       'cache',
       sev,
       'Contient du code ou une adresse cachée',
-      `Une partie du code est cachée (${l.how.join(' → ')}). On l’a décodée : voir l’extrait.${when}`,
+      msg`Une partie du code est cachée (${list(l.how, ' → ')}). On l’a décodée : voir l’extrait.`,
       { at: l.at, layer: l },
     );
   }
@@ -393,7 +392,7 @@ export function judge(sig, c) {
       'exe-cache',
       'critique',
       'Cache un programme entier dans du texte',
-      `Un exécutable complet est dissimulé dans le code (${exe.how.join(' → ')}). C’est une technique de virus.${when}`,
+      msg`Un exécutable complet est dissimulé dans le code (${list(exe.how, ' → ')}). C’est une technique de virus.`,
       { at: exe.at },
     );
   if (sig.has('exec.psenc'))
@@ -401,7 +400,7 @@ export function judge(sig, c) {
       'ps-code',
       'critique',
       'Commande PowerShell camouflée',
-      `Une commande Windows est encodée pour qu’on ne puisse pas la lire.${when}`,
+      `Une commande Windows est encodée pour qu’on ne puisse pas la lire.`,
       sig.get('exec.psenc')[0],
     );
   if (c.obf) {
@@ -411,7 +410,7 @@ export function judge(sig, c) {
         ? 'critique'
         : c.obf.sev,
       inst ? 'Code rendu illisible, lancé à l’installation' : 'Code volontairement illisible',
-      `${c.obf.why}${when}`,
+      `${c.obf.why}`,
       { at: c.obf.at, hit: c.obf.hit },
     );
   } else if (inst && sig.has('exec.dyn') && sig.has('decode') && (n = near('exec.dyn', 'decode', 800)))
@@ -419,7 +418,7 @@ export function judge(sig, c) {
       'brouille',
       'critique',
       'Décode puis exécute du code à l’installation',
-      `Ce code transforme un texte illisible en programme et le lance.${when}`,
+      `Ce code transforme un texte illisible en programme et le lance.`,
       n[0],
     );
   else if ((n = near('exec.dyn', 'decode', 160)))
@@ -440,7 +439,7 @@ export function judge(sig, c) {
       'distant',
       inst || (odd.length && has(...COVERT)) ? 'critique' : 'eleve',
       'Exécute du code reçu d’internet',
-      `Ce code télécharge du texte et l’exécute directement. Son auteur peut donc changer ce qui tourne chez toi à tout moment, sans toucher au projet.${when}`,
+      `Ce code télécharge du texte et l’exécute directement. Son auteur peut donc changer ce qui tourne chez toi à tout moment, sans toucher au projet.`,
       { at: remote.index, hit: remote[0].slice(0, 160) },
     );
   if (sig.has('exec.pipe')) {
@@ -462,7 +461,7 @@ export function judge(sig, c) {
             ? 'info'
             : 'moyen',
       'Télécharge et lance un script d’un coup',
-      `Cette commande exécute directement ce qu’un site lui envoie${u ? ` (${u.slice(0, 80)})` : ''}. Courant pour installer des outils connus, risqué sinon.${when}`,
+      msg`Cette commande exécute directement ce qu’un site lui envoie${u ? ` (${u.slice(0, 80)})` : ''}. Courant pour installer des outils connus, risqué sinon.`,
       p,
     );
   }
@@ -477,7 +476,7 @@ export function judge(sig, c) {
         'dropper',
         c.lang === 'src' && !inst ? 'moyen' : 'critique',
         'Télécharge un programme et le lance en douce',
-        `Ce code récupère un fichier sur internet${exeDl ? ` (${exeDl.slice(0, 90)})` : ''} et l’exécute.${when}`,
+        msg`Ce code récupère un fichier sur internet${exeDl ? ` (${exeDl.slice(0, 90)})` : ''} et l’exécute.`,
         n[0],
       );
     else if (inst && odd.length && stealth)
@@ -485,7 +484,7 @@ export function judge(sig, c) {
         'dropper',
         'eleve',
         'Télécharge et lance quelque chose discrètement',
-        `Ce code récupère des données sur internet (${odd[0].slice(0, 90)}) et lance un programme en arrière-plan.${when}`,
+        msg`Ce code récupère des données sur internet (${odd[0].slice(0, 90)}) et lance un programme en arrière-plan.`,
         n[0],
       );
     else if (exeDl && sig.has('exec.fichier'))
@@ -493,7 +492,7 @@ export function judge(sig, c) {
         'dropper',
         'moyen',
         'Télécharge un programme et le lance',
-        `Ce code récupère un programme (${exeDl.slice(0, 90)}) et le lance. Possible dans un installeur, mais vérifie l’adresse.${when}`,
+        msg`Ce code récupère un programme (${exeDl.slice(0, 90)}) et le lance. Possible dans un installeur, mais vérifie l’adresse.`,
         n[0],
       );
     else if (inst)
@@ -501,7 +500,7 @@ export function judge(sig, c) {
         'dropper',
         'info',
         'Télécharge un complément pendant l’installation',
-        `L’installation récupère des fichiers sur internet${urls[0] ? ` (${urls[0].slice(0, 80)})` : ''}. Fréquent chez les projets sérieux.`,
+        msg`L’installation récupère des fichiers sur internet${urls[0] ? ` (${urls[0].slice(0, 80)})` : ''}. Fréquent chez les projets sérieux.`,
         n[0],
       );
   }
@@ -510,7 +509,7 @@ export function judge(sig, c) {
       'appel-install',
       'critique',
       'Contacte un site inconnu pendant l’installation',
-      `La commande d’installation appelle ${odd[0].slice(0, 100)}. Ça suffit à signaler ta machine à quelqu’un.`,
+      msg`La commande d’installation appelle ${odd[0].slice(0, 100)}. Ça suffit à signaler ta machine à quelqu’un.`,
       sig.get('reseau')[0],
     );
   else if (
@@ -528,7 +527,7 @@ export function judge(sig, c) {
         ? 'eleve'
         : 'moyen',
       'Contacte un site pendant l’installation',
-      `Le script d’installation appelle ${odd[0].slice(0, 100)}.`,
+      msg`Le script d’installation appelle ${odd[0].slice(0, 100)}.`,
       n.x,
     );
 
@@ -544,7 +543,7 @@ export function judge(sig, c) {
       'distant',
       'critique',
       'Exécute du code reçu d’internet',
-      `Ce code fabrique un programme à partir d’un texte et lui donne tous les accès à ton PC. C’est la signature des faux paquets utilisés dans les faux entretiens d’embauche.${when}`,
+      `Ce code fabrique un programme à partir d’un texte et lui donne tous les accès à ton PC. C’est la signature des faux paquets utilisés dans les faux entretiens d’embauche.`,
       sig.get('require.passe')[0],
     );
   if (sig.has('eval.reponse') && !c.minified)
@@ -554,7 +553,7 @@ export function judge(sig, c) {
         ? 'critique'
         : 'eleve',
       'Exécute du code reçu d’internet',
-      `Ce code prend la réponse d’un site et l’exécute telle quelle. Son auteur peut donc lancer ce qu’il veut chez toi, quand il veut.${when}`,
+      `Ce code prend la réponse d’un site et l’exécute telle quelle. Son auteur peut donc lancer ce qu’il veut chez toi, quand il veut.`,
       sig.get('eval.reponse')[0],
     );
   if (sig.has('require.cache') && !c.minified)
@@ -562,7 +561,7 @@ export function judge(sig, c) {
       'module-cache',
       'eleve',
       'Cache le nom des outils qu’il utilise',
-      `Ce code dissimule quels modules il charge. Un projet honnête n’a pas besoin de ça.${when}`,
+      `Ce code dissimule quels modules il charge. Un projet honnête n’a pas besoin de ça.`,
       sig.get('require.cache')[0],
     );
   if (
@@ -575,7 +574,7 @@ export function judge(sig, c) {
       'npm-masse',
       'critique',
       'Publie des paquets en masse avec ton compte',
-      `Ce code invente des noms et publie des paquets en boucle. Si tu le lances, c’est ton compte qui sert à polluer.${when}`,
+      `Ce code invente des noms et publie des paquets en boucle. Si tu le lances, c’est ton compte qui sert à polluer.`,
       sig.get('npm.masse')[0],
     );
   if (inst && nearAny(['ip.nue'], ['reseau', 'envoi'], 1500))
@@ -583,7 +582,7 @@ export function judge(sig, c) {
       'canal-auto',
       'critique',
       'Contacte une adresse louche dès l’installation',
-      `Pendant l’installation, ce code contacte ${CHANNEL['canal.ip']} (${sig.get('ip.nue')[0].hit}).`,
+      msg`Pendant l’installation, ce code contacte ${CHANNEL['canal.ip']} (${sig.get('ip.nue')[0].hit}).`,
       sig.get('ip.nue')[0],
     );
   else if (
@@ -595,7 +594,7 @@ export function judge(sig, c) {
       'canal-exec',
       'eleve',
       'Lance du code en lien avec une adresse louche',
-      `Ce code contacte ${CHANNEL['canal.ip']} (${n[0].hit}) et lance des programmes.${when}`,
+      msg`Ce code contacte ${CHANNEL['canal.ip']} (${n[0].hit}) et lance des programmes.`,
       n[0],
     );
   if (inst && reconKinds && sig.has('dns.var'))
@@ -603,7 +602,7 @@ export function judge(sig, c) {
       'recon-envoi',
       'critique',
       'Fiche ta machine et l’envoie à un inconnu',
-      `Ce code relève ${WHERE.recon} et le glisse dans ${CHANNEL['canal.dns']}.${when}`,
+      msg`Ce code relève ${WHERE.recon} et le glisse dans ${CHANNEL['canal.dns']}.`,
       sig.get('dns.var')[0],
     );
 
@@ -613,7 +612,7 @@ export function judge(sig, c) {
       'revshell',
       'critique',
       'Ouvre ton PC à distance',
-      `Ce code connecte une console de ton ordinateur à une machine extérieure : quelqu’un peut taper des commandes chez toi.${when}`,
+      `Ce code connecte une console de ton ordinateur à une machine extérieure : quelqu’un peut taper des commandes chez toi.`,
       sig.get('exec.revshell')[0],
     );
   if (sig.has('antivirus'))
@@ -621,7 +620,7 @@ export function judge(sig, c) {
       'antivirus',
       has('reseau', 'exec', 'exec.pipe') || inst ? 'critique' : 'eleve',
       'Désactive ton antivirus',
-      `Ce code coupe ou contourne les protections de ton système.${when}`,
+      `Ce code coupe ou contourne les protections de ton système.`,
       sig.get('antivirus')[0],
     );
   if (sig.has('uac'))
@@ -638,7 +637,7 @@ export function judge(sig, c) {
       'injection',
       c.lang === 'src' || c.lang === 'bin' ? (has(...COVERT) ? 'eleve' : 'moyen') : 'critique',
       'Se glisse dans un autre programme',
-      `Ce code écrit dans la mémoire d’autres programmes. Utilisé par les débogueurs et certains jeux, mais surtout par les virus.${when}`,
+      `Ce code écrit dans la mémoire d’autres programmes. Utilisé par les débogueurs et certains jeux, mais surtout par les virus.`,
       sig.get('injection')[0],
     );
   if (
@@ -649,7 +648,7 @@ export function judge(sig, c) {
       'anti-analyse',
       'eleve',
       'Se cache quand on l’observe',
-      `Ce code vérifie s’il est surveillé par des outils d’analyse. Un programme honnête n’a pas besoin de le savoir.${when}`,
+      `Ce code vérifie s’il est surveillé par des outils d’analyse. Un programme honnête n’a pas besoin de le savoir.`,
       sig.get('anti_analyse')[0],
     );
   if ((n = nearAny(['persist'], [...COVERT, 'exec.cache', 'exec.dyn'], 3000)))
@@ -657,7 +656,7 @@ export function judge(sig, c) {
       'persist',
       COVERT.includes(n.b) || inst ? 'critique' : /^(?:js|py|bat|vbs)$/.test(c.lang) ? 'eleve' : 'moyen',
       'S’installe pour redémarrer avec ton PC',
-      `Ce code s’ajoute au démarrage de ton ordinateur, de façon discrète.${when}`,
+      `Ce code s’ajoute au démarrage de ton ordinateur, de façon discrète.`,
       n.x,
     );
   else if (sig.has('persist'))
@@ -665,7 +664,7 @@ export function judge(sig, c) {
       'persist',
       inst ? 'eleve' : 'info',
       'Peut se lancer au démarrage du PC',
-      `Ce code s’ajoute au démarrage ou aux tâches planifiées. Normal pour un service, à vérifier sinon.${when}`,
+      `Ce code s’ajoute au démarrage ou aux tâches planifiées. Normal pour un service, à vérifier sinon.`,
       sig.get('persist')[0],
     );
   if (sig.has('detruit')) {
@@ -674,7 +673,7 @@ export function judge(sig, c) {
       'detruit',
       inst ? 'critique' : /^(?:md|sh|src|layer|bin)$/.test(c.lang) || c.big ? 'moyen' : 'eleve',
       'Peut effacer tes fichiers',
-      `Cette commande supprime massivement des données (« ${d.hit.trim().slice(0, 60)} »).${when}`,
+      msg`Cette commande supprime massivement des données (« ${d.hit.trim().slice(0, 60)} »).`,
       d,
     );
   }
@@ -701,7 +700,7 @@ export function judge(sig, c) {
         ? 'critique'
         : 'moyen',
       'Fait miner de la crypto',
-      `Ce code contient un mineur de cryptomonnaie : ton PC chauffe et quelqu’un encaisse.${when}`,
+      `Ce code contient un mineur de cryptomonnaie : ton PC chauffe et quelqu’un encaisse.`,
       sig.get('mineur')[0],
     );
   if (
@@ -719,7 +718,7 @@ export function judge(sig, c) {
       'ver',
       'critique',
       'Se propage tout seul aux projets des autres',
-      `Ce code cherche des accès de publication pour contaminer d’autres paquets, comme un ver.${when}`,
+      `Ce code cherche des accès de publication pour contaminer d’autres paquets, comme un ver.`,
       sig.get('ver')[0],
     );
   if (inst && sig.has('effacer_traces') && has('exec', 'reseau', 'exec.dyn'))

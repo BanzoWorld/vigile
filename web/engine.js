@@ -1,4 +1,5 @@
 // Tourne dans un fil séparé pour ne jamais figer la fenêtre. Reste ouvert après l'analyse pour servir les fichiers à l'inspecteur.
+import { msg, num } from '../src/i18n/index.js';
 import { analyze } from '../src/engine/analyze.js';
 import { loadThreats } from '../src/engine/deps.js';
 import { unb64 } from '../src/engine/decode.js';
@@ -19,7 +20,7 @@ const flush = () => {
   last = Date.now();
 };
 const log = (l, m) => {
-  buf.push({ t: Date.now(), l, m: String(m).slice(0, 600) });
+  buf.push({ t: Date.now(), l, m: typeof m === 'string' ? m.slice(0, 600) : m });
   if (Date.now() - last > 80) flush();
 };
 
@@ -76,7 +77,7 @@ async function view({ path, line, from, marks = {}, req }) {
         });
       t = toText(b);
     } catch (e) {
-      return post('file', { req, path, msg: `Lecture impossible : ${e.message}` });
+      return post('file', { req, path, msg: msg`Lecture impossible : ${e.text ?? e.message}` });
     }
   }
   if (split.path !== path) split = { path, lines: t.split('\n') };
@@ -132,13 +133,13 @@ self.onmessage = async ({ data: m }) => {
         loadThreats(new Uint8Array(await r.arrayBuffer()), d?.date);
       }
     }
-    log('info', `ouverture : ${m.buffer ? m.name : m.target.url}`);
+    log('info', msg`ouverture : ${m.buffer ? m.name : m.target.url}`);
     bundle = m.buffer
       ? await openArchive(new Uint8Array(m.buffer), m.name)
       : await openRemote(m.target, {
           direct: m.direct,
           step: (text) => {
-            log('info', text.toLowerCase());
+            log('info', text);
             post('step', { text });
           },
           onBytes: (n) => {
@@ -151,10 +152,13 @@ self.onmessage = async ({ data: m }) => {
         });
     log(
       'info',
-      `${bundle.files.length} fichiers trouvés${bundle.version ? `, version ${bundle.version}` : ''}`,
+      msg`${bundle.files.length} fichiers trouvés${bundle.version ? [', version ', bundle.version] : ''}`,
     );
     if (bundle.partial)
-      log('warn', `projet très gros : ${bundle.partial.seen} fichiers retenus sur ${bundle.partial.total}`);
+      log(
+        'warn',
+        msg`projet très gros : ${bundle.partial.seen} fichiers retenus sur ${bundle.partial.total}`,
+      );
     const report = await analyze(bundle, {
       keep,
       log,
@@ -170,13 +174,13 @@ self.onmessage = async ({ data: m }) => {
     report.ms = Date.now() - start;
     log(
       report.verdict === 'danger' ? 'err' : report.verdict === 'rien' ? 'info' : 'warn',
-      `terminé en ${(report.ms / 1000).toFixed(2).replace('.', ',')} s : ${{ danger: 'danger', prudence: 'prudence', incomplet: 'analyse incomplète', rien: 'rien de louche trouvé' }[report.verdict]}`,
+      msg`terminé en ${num(report.ms / 1000, 2)} s : ${{ danger: 'danger', prudence: 'prudence', incomplet: 'analyse incomplète', rien: 'rien de louche trouvé' }[report.verdict]}`,
     );
     flush();
     post('done', { report });
   } catch (e) {
     const message = e.code
-      ? e.message
+      ? (e.text ?? e.message)
       : /ZIP|archive/i.test(e.message)
         ? 'Ce fichier est abîmé ou n’est pas une archive que je sais ouvrir.'
         : 'L’analyse a échoué. Essaie avec le ZIP du projet.';

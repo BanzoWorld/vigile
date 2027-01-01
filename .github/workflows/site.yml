@@ -1,6 +1,11 @@
-# Met la page en ligne sur GitHub Pages. À activer une fois : Settings → Pages → Source : GitHub Actions.
+# Met la page en ligne sur https://banzoworld.github.io/vigile/ (Settings → Pages → Source : GitHub Actions).
 name: site
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/**', 'web/**', 'docs/social.png', 'scripts/build.mjs', '.github/workflows/site.yml']
+concurrency: site
 permissions:
   contents: read
   pages: write
@@ -16,9 +21,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - run: npm run build && mkdir site && cp dist/vigile.html site/index.html
+      - run: npm test && npm run build
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: site
+          path: dist/site
       - id: pages
         uses: actions/deploy-pages@v4

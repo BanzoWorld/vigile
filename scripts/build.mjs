@@ -1,5 +1,6 @@
-// Assemble : dist/vigile.html (un seul fichier), dist/vigile-artifact.html, dist/extension/. Aucun outil externe.
-import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, rmSync, statSync } from 'node:fs';
+// Assemble : dist/vigile.html (un seul fichier), dist/site/ (page en ligne), dist/desktop/, dist/extension/,
+// dist/vigile-artifact.html. Aucun outil externe.
+import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, rmSync } from 'node:fs';
 import { dirname, resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -38,11 +39,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const css = fonts + rd('web/style.css');
   const ex = existsSync(resolve(root, 'web/examples.json')) ? rd('web/examples.json') : '[]';
   const tp = resolve(root, 'src/data/threats.bin');
-  const th = existsSync(tp)
-    ? { b: readFileSync(tp), d: statSync(tp).mtime.toISOString().slice(0, 10) }
-    : null;
-  const page = (mode) =>
+  const th = existsSync(tp) ? { b: readFileSync(tp), d: JSON.parse(rd('src/data/threats.json')).date } : null;
+  const page = (mode, head = '') =>
     rd('web/index.html')
+      .replace('<!--HEAD-->', head)
       .replace('<html lang="fr">', `<html lang="fr" data-mode="${mode}">`)
       .replace('<!--STYLE-->', () => `<style>${css}</style>`)
       .replace(
@@ -53,6 +53,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   mkdirSync(resolve(root, 'dist'), { recursive: true });
   writeFileSync(resolve(root, 'dist/vigile.html'), page('web'));
   writeFileSync(resolve(root, 'dist/vigile-artifact.html'), page('artifact'));
+  const site = resolve(root, 'dist/site');
+  rmSync(site, { recursive: true, force: true });
+  cpSync(resolve(root, 'web/site'), site, { recursive: true });
+  cpSync(resolve(root, 'docs/social.png'), site + '/social.png');
+  writeFileSync(
+    site + '/index.html',
+    page('web', rd('web/site/head.html')).replace(/\n\s*<meta\s+name="description"[^>]*>/, ''),
+  );
+  rmSync(site + '/head.html');
   mkdirSync(resolve(root, 'dist/desktop'), { recursive: true });
   writeFileSync(resolve(root, 'dist/desktop/index.html'), page('desktop'));
   const x = resolve(root, 'dist/extension');
@@ -61,6 +70,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   writeFileSync(
     x + '/app.html',
     rd('web/index.html')
+      .replace('<!--HEAD-->', '')
       .replace('<html lang="fr">', '<html lang="fr" data-mode="extension">')
       .replace('<!--STYLE-->', '<link rel="stylesheet" href="app.css">')
       .replace(

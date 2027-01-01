@@ -72,7 +72,7 @@ export function findEntries(files, has) {
     if (scripts && depth < 4)
       for (const m of cmd.matchAll(/\b(?:npm|yarn|pnpm|bun)\s+(?:run\s+)?([\w:.-]+)/g))
         if (scripts[m[1]] && m[1] !== 'install')
-          command(path, scripts[m[1]], when, how + ' → ' + m[1], scripts, depth + 1);
+          command(path, scripts[m[1]], when, [how, ' → ', m[1]], scripts, depth + 1);
   };
   for (const [path, text] of files) {
     const base = path.slice(path.lastIndexOf('/') + 1);
@@ -229,7 +229,7 @@ export function findEntries(files, has) {
       for (const x of refs) {
         const r = resolve(dirOf(p), x);
         if (r && !auto.has(r)) {
-          auto.set(r, { ...o, how: `${o.how} → ${p.split('/').pop()}` });
+          auto.set(r, { ...o, how: [o.how, ' → ', p.split('/').pop()] });
           next.push(r);
         }
       }

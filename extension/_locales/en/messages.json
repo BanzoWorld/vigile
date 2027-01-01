@@ -1,0 +1,17 @@
+{
+  "description": {
+    "message": "Scans a GitHub, Hugging Face, npm or PyPI project before you install it, and explains in plain words what is dangerous."
+  },
+  "scan_page": {
+    "message": "Scan this page"
+  },
+  "scan": {
+    "message": "Scan with Vigile"
+  },
+  "full": {
+    "message": "Open full size"
+  },
+  "close": {
+    "message": "Close"
+  }
+}

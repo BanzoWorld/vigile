@@ -38,6 +38,10 @@ lists.forEach((a, i) => {
 });
 mkdirSync(new URL('../src/data/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../src/data/threats.bin', import.meta.url), buf);
+writeFileSync(
+  new URL('../src/data/threats.json', import.meta.url),
+  JSON.stringify({ date: new Date().toISOString().slice(0, 10) }) + '\n',
+);
 console.log(
   `${lists[0].length} paquets piégés, ${lists[1].length} faux paquets, ${lists[2].length} versions piratées : ${Math.round(buf.length / 1024)} Ko`,
 );
