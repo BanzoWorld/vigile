@@ -2,7 +2,7 @@
 import { toText, looksBinary, latin1, sha256 } from './bytes.js';
 import { isZip, zipFiles, zipIndex, zipRead, memReader, tarFiles, asarFiles } from './archive.js';
 import { peel } from './decode.js';
-import { scanSignals, maskComments, langOf } from './signals.js';
+import { scanSignals, maskComments, maskPatterns, langOf } from './signals.js';
 import { findEntries, parseJSON } from './entries.js';
 import { judge } from './verdicts.js';
 import { disguise, obfuscation } from './disguise.js';
@@ -16,6 +16,9 @@ export const SEV = { critique: 3, eleve: 2, moyen: 1, info: 0 };
 const SEVS = ['info', 'moyen', 'eleve', 'critique'];
 const TESTY =
   /(?:^|\/)(?:tests?|__tests__|__mocks__|specs?|testdata|test_data|fixtures?|docs?|examples?|samples?|benchmarks?|e2e|cypress|playground|website|demos?|vendor|third_party|3rdparty)\/|[._-](?:test|spec)s?\.\w+$|(?:^|\/)test_[^/]+\.py$/i;
+/** Vrais tests seulement : leurs alertes sont listées, mais ne décident pas seules du verdict. */
+const TEST_FILE =
+  /(?:^|\/)(?:tests?|__tests__|__mocks__|testdata|test_data|fixtures?)\/|[._-](?:test|spec)s?\.\w+$|(?:^|\/)test_[^/]+\.py$/i;
 const MODEL = /\.(?:bin|pt|pth|ckpt|pkl|pickle|p|joblib|dill|pdparams|npy|npz|model|mar|t7|sav)$/i;
 const SKIP =
   /\.(?:png|jpe?g|gif|webp|ico|bmp|svg|woff2?|ttf|otf|eot|mp[34]|wav|ogg|webm|mov|avi|pdf|safetensors|parquet|csv|tsv|lock|map|po|mo|snap|wasm|psd|ai|heic|avif|flac|npz|npy|onnx|tflite|msgpack|ot|gguf|arrow)$/i;
@@ -41,7 +44,7 @@ function excerpt(text, at, hit) {
 /** Analyse un texte (fichier ou commande) avec toutes ses couches cachées. */
 async function scanText(raw, { path, lang, auto, inline }) {
   const big = raw.length > 40000;
-  const text = maskComments(raw, lang);
+  const text = lang === 'js' ? maskPatterns(maskComments(raw, lang)) : maskComments(raw, lang);
   const sig = scanSignals(text, lang);
   const layers = lang === 'md' || raw.length > 12e6 ? [] : await peel(text, lang);
   for (const l of layers)
@@ -102,10 +105,12 @@ export async function analyze(bundle, opt = {}) {
         sev > 2 ? 'err' : 'warn',
         `règle ${f.id} : ${f.title} (${pre}${extra.inside ? extra.inside + ' › ' : ''}${path}${src && !extra.noLine ? ':' + lineAt(src, f.at || 0) : ''})`,
       );
+    const inTest = quiet && sev < 2 && (opt.inTest || TEST_FILE.test(path));
     findings.push({
       id: f.id,
       sev: SEVS[sev],
-      title: f.title,
+      test: inTest,
+      title: f.title + (inTest ? ', dans un fichier de test' : ''),
       why:
         f.why +
         (quiet && f.sev !== SEVS[sev]
@@ -551,6 +556,7 @@ async function scanBinary(b, { report, stats, codeFiles, depth, opt, findings, l
         ...opt,
         depth: depth + 1,
         quiet: opt.quiet || TESTY.test(p),
+        inTest: opt.inTest || TEST_FILE.test(p),
         onProgress: undefined,
         prefix: `${pre}${p} › `,
       },
@@ -633,7 +639,7 @@ export function conclude(bundle, findings, { stats, autoruns, intro = '' }) {
   // Une même alerte dans dix fichiers reste une seule alerte, avec la liste des endroits.
   const g = new Map();
   for (const f of findings) {
-    const k = f.id + '|' + f.sev;
+    const k = `${f.id}|${f.sev}|${f.test ? 'test' : ''}`;
     const o = g.get(k);
     if (!o)
       g.set(k, {
@@ -649,9 +655,13 @@ export function conclude(bundle, findings, { stats, autoruns, intro = '' }) {
       o.more = (o.more || 0) + 1;
     }
   }
-  const out = [...g.values()].sort((a, b) => SEV[b.sev] - SEV[a.sev] || (b.auto ? 1 : 0) - (a.auto ? 1 : 0));
+  const out = [...g.values()].sort(
+    (a, b) =>
+      SEV[b.sev] - SEV[a.sev] || (a.test ? 1 : 0) - (b.test ? 1 : 0) || (b.auto ? 1 : 0) - (a.auto ? 1 : 0),
+  );
   const c = { critique: 0, eleve: 0, moyen: 0, info: 0 };
   for (const f of out) c[f.sev]++;
+  const minor = out.filter((f) => f.sev === 'moyen' && !f.test).length;
   // Ne jamais dire « rien trouvé » quand on n'a pas pu regarder.
   const blind = stats.unread.filter((p) => !/\.(?:png|jpe?g|gif|svg|ico|woff2?|ttf|md|mp4|pdf)$/i.test(p));
   const unseen =
@@ -659,12 +669,12 @@ export function conclude(bundle, findings, { stats, autoruns, intro = '' }) {
     blind.some((p) => MODEL.test(p) || EXE.test(p)) ||
     blind.length > Math.max(3, stats.files * 0.2) ||
     (bundle.partial && bundle.partial.seen < bundle.partial.total * 0.5);
-  const verdict = c.critique ? 'danger' : c.eleve || c.moyen > 2 ? 'prudence' : unseen ? 'incomplet' : 'rien';
+  const verdict = c.critique ? 'danger' : c.eleve || minor > 2 ? 'prudence' : unseen ? 'incomplet' : 'rien';
   const score = c.critique
     ? Math.min(100, 82 + c.critique * 5 + c.eleve * 2)
     : verdict === 'prudence'
       ? Math.min(78, 40 + c.eleve * 10 + c.moyen * 4)
-      : Math.min(28, c.moyen * 10 + c.info * 2);
+      : Math.min(28, minor * 10 + c.info * 2);
   const sec =
     /\b(?:pentest\w*|red\s*team\w*|post-exploitation|security (?:research|testing|tool)|offensive|malware analysis|password recovery|ctf\b|exploit\w*)\b/i.exec(
       `${bundle.meta?.description || ''} ${intro}`,

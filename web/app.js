@@ -330,6 +330,7 @@ import { parseTarget } from '../src/sources/target.js';
     const n = main.length,
       crit = r.counts.critique;
     const low = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+    const minor = main.filter((x) => !x.test);
     if (r.verdict === 'danger' || r.verdict === 'prudence')
       verdictBar(
         r.verdict,
@@ -351,7 +352,7 @@ import { parseTarget } from '../src/sources/target.js';
         'rien',
         'ok',
         'Rien de louche trouvé',
-        `<p>Aucun comportement dangereux connu dans ${pl(r.stats.files, 'fichier')}.${n ? ` ${n > 1 ? `${n} points mineurs` : 'Un point mineur'} à vérifier : ${esc(low(main[0].title))}.` : ''} Ce n’est pas une garantie.</p>`,
+        `<p>Aucun comportement dangereux connu dans ${pl(r.stats.files, 'fichier')}.${minor.length ? ` ${minor.length > 1 ? `${minor.length} points mineurs` : 'Un point mineur'} à vérifier : ${esc(low(minor[0].title))}.` : ''}${n > minor.length ? ' Des extraits suspects figurent dans ses fichiers de test, mais rien ne les lance automatiquement.' : ''} Ce n’est pas une garantie.</p>`,
         acts,
       );
     $('a-copy').onclick = async () => {

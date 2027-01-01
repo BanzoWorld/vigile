@@ -380,6 +380,30 @@ export function langOf(path) {
   return e ? null : 'sh?';
 }
 
+/**
+ * Gomme les motifs de recherche (expressions régulières) d'un fichier JavaScript, sans changer les positions.
+ * Un motif décrit un texte à trouver, il n'agit pas : sans ça, tout outil de sécurité accuserait ses propres règles.
+ * Si le fichier relit le texte d'un motif (.source, toString…), on ne gomme rien : ce serait une cachette.
+ */
+export function maskPatterns(s) {
+  const blank = (x) => x.replace(/[^\n]/g, ' ');
+  const masked = s
+    .replace(
+      /(^|(?<!\$)\{|[(,=:[!&|?};]|\breturn)([ \t\n]*)(\/(?![*/])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\n[])+\/)(?=[dgimsuvy]*\s*(?:[,;)\]}.:?&|]|$))/gm,
+      (m, before, space, re) => (/\(\?|\\[bswdSWD.(/]|\|/.test(re) ? before + space + blank(re) : m),
+    )
+    .replace(
+      /(\bRegExp\(\s*)(`(?:\\.|[^`\\])*`|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")/g,
+      (m, before, str) =>
+        before +
+        str
+          .split(/(\$\{[^}]*\})/)
+          .map((x, k) => (k % 2 ? x : blank(x)))
+          .join(''),
+    );
+  return /\.source\b|['"`]source['"`]|\.toString\(\)|\bString\(/.test(masked) ? s : masked;
+}
+
 /** Gomme les lignes de commentaires (sans changer les positions) pour ne pas accuser du texte explicatif. */
 export function maskComments(s, lang) {
   const blank = (x) => x.replace(/[^\n]/g, ' ');
